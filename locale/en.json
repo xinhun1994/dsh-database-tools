@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Database",
+    "description": "Let the AI connect to DM, Oracle, MySQL, PostgreSQL and Redis and run SQL or command scripts. Connections and passwords are managed in the sidebar panel; read-only by default, writes must be enabled per connection."
+  }
+}

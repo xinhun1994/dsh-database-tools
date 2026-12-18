@@ -1,0 +1,47 @@
+{
+  "name": "dsh-database-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "数据库连接插件：让 AI 通过工具连接达梦、Oracle、MySQL、PostgreSQL、Redis 并执行 SQL / 命令脚本，默认只读。",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "test": "node test/script.test.mjs && node test/policy.test.mjs && node test/host.test.mjs && node test/drivers.test.mjs && node test/dm-dump.test.mjs && node test/dsh-contract.test.mjs && node test/panel/check-keys.mjs",
+    "preview": "node test/panel/serve.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "locale/*.json",
+    "icon.svg",
+    "lib",
+    "vendor"
+  ],
+  "dependencies": {
+    "dmdb": "^1.0.52452",
+    "mysql2": "^3.24.6",
+    "oracledb": "^26.0.0",
+    "pg": "^8.13.0",
+    "snappyjs": "^0.7.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

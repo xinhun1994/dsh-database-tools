@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "数据库连接",
+    "description": "让 AI 连接达梦、Oracle、MySQL、PostgreSQL、Redis 并执行 SQL / 命令脚本：连接与密码在侧栏面板管理，默认只读，写操作需在连接上单独开启。"
+  }
+}

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!-- @AI-Begin hQ6tR 20261022 DSH -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Empty data URI icon: keeps the browser from requesting /favicon.ico and
+       polluting the console with a harmless 404. -->
+  <link rel="icon" href="data:," />
+  <title>dsh-database-tools · 面板独立预览</title>
+  <style>
+    :root {
+      --dsw-alias-bg-base: #ffffff;
+      --dsw-alias-bg-layer-1: #f7f8fa;
+      --dsw-alias-bg-layer-2: #eceef3;
+      --dsw-alias-bg-overlay: #ffffff;
+      --dsw-alias-label-primary: #1b1d21;
+      --dsw-alias-label-secondary: #6b7280;
+      --dsw-alias-border-l1: #d8dbe2;
+      --dsw-alias-brand-primary: #2f6fed;
+      --dsw-alias-state-success-primary: #1f9254;
+      --dsw-alias-state-warn-primary: #a86400;
+      --dsw-alias-state-error-primary: #c62828;
+    }
+    [data-theme="dark"] {
+      --dsw-alias-bg-base: #16181d;
+      --dsw-alias-bg-layer-1: #1e2128;
+      --dsw-alias-bg-layer-2: #282c35;
+      --dsw-alias-bg-overlay: #1e2128;
+      --dsw-alias-label-primary: #e8eaee;
+      --dsw-alias-label-secondary: #9aa1ad;
+      --dsw-alias-border-l1: #343945;
+      --dsw-alias-brand-primary: #6f9bff;
+      --dsw-alias-state-success-primary: #4cc17e;
+      --dsw-alias-state-warn-primary: #e0a33a;
+      --dsw-alias-state-error-primary: #ef6b6b;
+    }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    .harness-frame {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .harness-bar {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      font-size: 12px;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .harness-bar strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+    .harness-bar button {
+      height: 24px;
+      padding: 0 10px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 12px;
+      background: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-primary);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .harness-bar button[aria-pressed="true"] {
+      border-color: transparent;
+      background: var(--dsw-alias-brand-primary);
+      color: var(--dsw-alias-bg-base);
+    }
+    .harness-shell {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+    }
+    .harness-sidebar {
+      flex: 0 0 196px;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 8px;
+      border-right: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .harness-sidebarLabel {
+      padding: 0 8px 6px;
+      font-size: 11px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .harness-entry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
+      font: inherit;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .harness-entry:hover { background: var(--dsw-alias-bg-layer-2); }
+    .harness-entry[aria-pressed="true"] { background: var(--dsw-alias-bg-layer-2); }
+    .harness-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--dsw-alias-bg-base);
+    }
+    .harness-missing {
+      margin: 24px;
+      padding: 16px;
+      border: 1px solid var(--dsw-alias-state-error-primary);
+      border-radius: 10px;
+      color: var(--dsw-alias-state-error-primary);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script src="/vendor/react.development.js"></script>
+  <script src="/vendor/react-dom.development.js"></script>
+  <script src="/mock-api.js"></script>
+  <script src="/client.js"></script>
+  <script src="/harness.js"></script>
+</body>
+</html>
+<!-- @AI-End hQ6tR 20261022 DSH -->
