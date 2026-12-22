@@ -2,5 +2,18 @@
   "meta": {
     "title": "数据库连接",
     "description": "让 AI 连接达梦、Oracle、MySQL、PostgreSQL、Redis 并执行 SQL / 命令脚本：连接与密码在侧栏面板管理，默认只读，写操作需在连接上单独开启。"
-  }
+  },
+  "version.title": "插件版本",
+  "version.local": "本地版本",
+  "version.latest": "最新版本",
+  "version.upToDate": "已是最新",
+  "version.hasUpdate": "有新版本",
+  "version.noRelease": "暂无发布版本",
+  "version.upgrade": "升级",
+  "version.upgrading": "升级中…",
+  "version.done": "升级完成",
+  "version.failed": "升级失败",
+  "version.checkFailed": "检查失败",
+  "version.centerMissing": "版本中心未启用",
+  "version.confirm": "确认升级 dsh-database-tools 到最新版本？"
 }

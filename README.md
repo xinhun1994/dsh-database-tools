@@ -97,6 +97,8 @@ pnpm install --offline
    - 任务在 Host 后台运行（面板关闭也不中断），「达梦 dmp 任务」区默认收起，展开可看状态、退出码、耗时、完整命令（密码已掩码成 `***`）、
      日志与输出路径，运行中的任务可取消；面板打开时每 2.5 秒轮询一次进度。
    - 目录里同时会生成 `dexp_*.log` / `dimp_*.log`，与 dmp 文件同名时取 dmp 文件名 + `.log`。
+7. **插件版本**：面板底部显示本插件本地版本与最新发布版本；有新版本时出现「升级」按钮，二次确认后调用版本中心
+   一键升级。升级在后台继续，关闭面板再打开仍能看到运行态与结果；版本中心未启用时只显示提示，不影响其它功能。
 
 ## AI 工具
 
@@ -130,6 +132,10 @@ pnpm install --offline
 | `POST /dm/dump/export` | 启动 dexp 导出任务（202 + 任务快照）；工具缺失 409，参数非法 400 |
 | `POST /dm/dump/import` | 启动 dimp 导入任务；除 `confirm: true` 外还要求连接 `allowWrite: true`（否则 403） |
 | `POST /dm/dump/cancel` | 取消运行中的 dmp 任务（Windows 用 `taskkill /T` 杀进程树） |
+
+面板底部的「插件版本」区由版本中心（`dsh-plugin-groups`）提供同源路由：
+`GET /api/dsh-plugin-groups/versions/list` 检测本插件版本，`POST /api/dsh-plugin-groups/versions/upgrade` 触发升级；
+本插件只负责展示与调用，不自行下载或校验更新包。
 
 ## 只读与安全模型
 

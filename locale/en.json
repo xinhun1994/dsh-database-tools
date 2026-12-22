@@ -2,5 +2,18 @@
   "meta": {
     "title": "Database",
     "description": "Let the AI connect to DM, Oracle, MySQL, PostgreSQL and Redis and run SQL or command scripts. Connections and passwords are managed in the sidebar panel; read-only by default, writes must be enabled per connection."
-  }
+  },
+  "version.title": "Plugin version",
+  "version.local": "Local version",
+  "version.latest": "Latest version",
+  "version.upToDate": "Up to date",
+  "version.hasUpdate": "Update available",
+  "version.noRelease": "No release yet",
+  "version.upgrade": "Upgrade",
+  "version.upgrading": "Upgrading…",
+  "version.done": "Upgrade complete",
+  "version.failed": "Upgrade failed",
+  "version.checkFailed": "Check failed",
+  "version.centerMissing": "Version center is not enabled",
+  "version.confirm": "Upgrade dsh-database-tools to the latest version?"
 }

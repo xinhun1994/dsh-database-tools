@@ -226,6 +226,19 @@ window.__ModuleLoader__.load({
       'dump.jobStarted': '{time} 启动',
       'dump.busy': '该连接已有 dmp 任务在运行',
 // @AI-End vC5d1 20261023 DSH
+      'version.title': '插件版本',
+      'version.local': '本地版本',
+      'version.latest': '最新版本',
+      'version.upToDate': '已是最新',
+      'version.hasUpdate': '有新版本',
+      'version.noRelease': '暂无发布版本',
+      'version.upgrade': '升级',
+      'version.upgrading': '升级中…',
+      'version.done': '升级完成',
+      'version.failed': '升级失败',
+      'version.checkFailed': '检查失败',
+      'version.centerMissing': '版本中心未启用',
+      'version.confirm': '确认升级 dsh-database-tools 到最新版本？',
     };
     // @AI-End t7WqL 20261022 DSH
 
@@ -402,6 +415,19 @@ window.__ModuleLoader__.load({
       'dump.jobStarted': 'started {time}',
       'dump.busy': 'A dmp job is already running for this connection',
 // @AI-End wD8e4 20261023 DSH
+      'version.title': 'Plugin version',
+      'version.local': 'Local version',
+      'version.latest': 'Latest version',
+      'version.upToDate': 'Up to date',
+      'version.hasUpdate': 'Update available',
+      'version.noRelease': 'No release yet',
+      'version.upgrade': 'Upgrade',
+      'version.upgrading': 'Upgrading…',
+      'version.done': 'Upgrade complete',
+      'version.failed': 'Upgrade failed',
+      'version.checkFailed': 'Check failed',
+      'version.centerMissing': 'Version center is not enabled',
+      'version.confirm': 'Upgrade dsh-database-tools to the latest version?',
     };
     // @AI-End p2NvX 20261022 DSH
 
@@ -545,6 +571,230 @@ window.__ModuleLoader__.load({
         throw new Error(typeof body.error === 'string' && body.error !== '' ? body.error : fallbackTranslate('error.invalidResponse'));
       }
       return body;
+    }
+
+    /** 本插件在版本中心里的名称。 */
+    const VERSION_PLUGIN_NAME = 'dsh-database-tools';
+    /** 版本中心（dsh-plugin-groups）提供的同源路由前缀。 */
+    const VERSION_API_BASE = '/api/dsh-plugin-groups/versions';
+
+    /** 判断宿主返回值是否为普通对象。 */
+    function isRecord(value) {
+      return value !== null && typeof value === 'object';
+    }
+
+    /** 以安全方式取出对象里的数组字段。 */
+    function arrayOf(data, key) {
+      if (!isRecord(data)) return [];
+      const value = data[key];
+      return Array.isArray(value) ? value : [];
+    }
+
+    /** 取可用的 fetch 实现：浏览器优先 window.fetch，其余环境回退到全局 fetch。 */
+    function versionFetcher() {
+      if (typeof window !== 'undefined' && window !== null && typeof window.fetch === 'function') {
+        return window.fetch.bind(window);
+      }
+      if (typeof fetch === 'function') return fetch.bind(globalThis);
+      return null;
+    }
+
+    /**
+     * 请求版本中心 JSON 路由。
+     * @param suffix - `/list` 或 `/upgrade`。
+     * @param options - `{ method, body }`。
+     * @returns 解析后的响应体；HTTP 非 2xx 时抛出异常。
+     */
+    async function requestVersionJson(suffix, options) {
+      const fetcher = versionFetcher();
+      if (fetcher === null) throw new Error('fetch unavailable');
+      const opts = isRecord(options) ? options : {};
+      const method = typeof opts.method === 'string' ? opts.method : 'GET';
+      const init = { method, credentials: 'same-origin', headers: { accept: 'application/json' } };
+      if (opts.body !== undefined) {
+        init.headers['content-type'] = 'application/json';
+        init.body = JSON.stringify(opts.body);
+      }
+      const response = await fetcher(`${VERSION_API_BASE}${suffix}`, init);
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      if (!isRecord(response) || response.ok !== true) {
+        const status = isRecord(response) && typeof response.status === 'number' ? response.status : 0;
+        const detail = isRecord(payload) && typeof payload.message === 'string' && payload.message !== ''
+          ? payload.message
+          : `HTTP ${status}`;
+        const failure = new Error(detail);
+        failure.status = status;
+        throw failure;
+      }
+      return payload;
+    }
+
+    /** 版本升级运行态：放在组件外，面板关闭重开时升级中状态与结果不丢失。 */
+    const versionUpgradeState = { phase: 'idle', message: '', version: '' };
+    /** 订阅升级运行态变化的回调集合（同一时刻最多挂载一个版本卡片）。 */
+    const versionUpgradeListeners = new Set();
+
+    /** 更新升级运行态并通知已挂载的版本卡片。 */
+    function publishVersionUpgrade(phase, message, version) {
+      versionUpgradeState.phase = phase;
+      versionUpgradeState.message = message;
+      versionUpgradeState.version = version;
+      versionUpgradeListeners.forEach((listener) => {
+        try {
+          listener(phase, message, version);
+        } catch {
+          // 单个监听器异常不应打断升级流程。
+        }
+      });
+    }
+
+    /**
+     * 面板底部的插件版本卡片：展示本插件版本，有新版本时可一键升级。
+     * 检测与升级由 dsh-plugin-groups 的版本中心路由完成，路由不可用时降级提示。
+     */
+    function VersionCard(props) {
+      const t = translateOf(props);
+      const [state, setState] = React.useState({ phase: 'loading', item: null });
+      const [reload, setReload] = React.useState(0);
+      const [upgrade, setUpgrade] = React.useState(() => ({
+        phase: versionUpgradeState.phase,
+        message: versionUpgradeState.message,
+      }));
+
+      React.useEffect(() => {
+        const listener = (phase, message, version) => {
+          setUpgrade({ phase, message });
+          if (phase !== 'done') return;
+          // 成功升级后先把旧条目改为已是最新，刷新期间按钮既不可见也不会被重复点击。
+          setState((previous) => {
+            if (!isRecord(previous.item)) return previous;
+            const nextItem = Object.assign({}, previous.item, { hasUpdate: false });
+            if (version !== '') nextItem.local = version;
+            return { phase: 'refreshing', item: nextItem };
+          });
+          setReload((value) => value + 1);
+        };
+        versionUpgradeListeners.add(listener);
+        return () => {
+          versionUpgradeListeners.delete(listener);
+        };
+      }, []);
+
+      React.useEffect(() => {
+        let alive = true;
+        setState((previous) => ({
+          phase: previous.item === null ? 'loading' : 'refreshing',
+          item: previous.item,
+        }));
+        // 刷新失败保留上一份可用结果；只有首次探测失败才降级为未启用。
+        const fallback = (previous) => (isRecord(previous.item)
+          ? { phase: 'ready', item: previous.item }
+          : { phase: 'missing', item: null });
+        requestVersionJson('/list', { method: 'GET' })
+          .then((data) => {
+            if (!alive) return;
+            if (!isRecord(data) || data.ok !== true) {
+              setState(fallback);
+              return;
+            }
+            const plugins = arrayOf(data, 'plugins');
+            const found = plugins.find((plugin) => isRecord(plugin) && plugin.name === VERSION_PLUGIN_NAME);
+            setState({ phase: 'ready', item: found === undefined ? null : found });
+          })
+          .catch(() => {
+            // 路由不存在（404）或请求异常时首次降级为「版本中心未启用」。
+            if (!alive) return;
+            setState(fallback);
+          });
+        return () => {
+          alive = false;
+        };
+      }, [reload]);
+
+      /** 二次确认后调用版本中心升级本插件；完成后由监听器刷新版本列表。 */
+      const doUpgrade = () => {
+        if (versionUpgradeState.phase === 'upgrading' || state.phase === 'refreshing') return;
+        if (typeof window !== 'undefined' && typeof window.confirm === 'function'
+          && window.confirm(t('version.confirm')) !== true) {
+          return;
+        }
+        publishVersionUpgrade('upgrading', '', '');
+        requestVersionJson('/upgrade', { method: 'POST', body: { name: VERSION_PLUGIN_NAME } })
+          .then((data) => {
+            const ok = isRecord(data) && data.ok === true;
+            const message = isRecord(data) && typeof data.message === 'string' ? data.message : '';
+            const version = isRecord(data) && typeof data.version === 'string' ? data.version : '';
+            publishVersionUpgrade(ok ? 'done' : 'failed', message, ok ? version : '');
+          })
+          .catch((error) => {
+            publishVersionUpgrade('failed', messageOf(error), '');
+          });
+      };
+
+      const upgrading = upgrade.phase === 'upgrading';
+      const refreshing = state.phase === 'refreshing';
+      const resultTone = upgrade.phase === 'failed' ? 'error' : 'ok';
+      const resultText = upgrade.phase === 'done'
+        ? t('version.done') + (upgrade.message !== '' ? ` · ${upgrade.message}` : '')
+        : (upgrade.phase === 'failed'
+          ? t('version.failed') + (upgrade.message !== '' ? ` · ${upgrade.message}` : '')
+          : '');
+
+      if (state.phase === 'missing') {
+        return h('div', { className: 'ddt-version', 'data-ddt-version': 'missing' },
+          h('span', { className: 'ddt-versionTitle' }, t('version.title')),
+          h('span', { className: 'ddt-versionState' }, t('version.centerMissing')),
+          resultText !== ''
+            ? h('span', { className: 'ddt-versionMsg', 'data-tone': resultTone, role: resultTone === 'error' ? 'alert' : 'status' }, resultText)
+            : null);
+      }
+      if (state.phase === 'loading') {
+        return h('div', { className: 'ddt-version', 'data-ddt-version': 'loading' },
+          h('span', { className: 'ddt-versionTitle' }, t('version.title')),
+          h('span', { className: 'ddt-versionState' }, t('common.loading')));
+      }
+
+      const item = isRecord(state.item) ? state.item : null;
+      const local = item !== null && typeof item.local === 'string' && item.local !== '' ? item.local : '—';
+      const latest = item !== null && typeof item.latest === 'string' && item.latest !== '' ? item.latest : '—';
+      const hasUpdate = item !== null && item.hasUpdate === true;
+      const itemMessage = item !== null && typeof item.message === 'string' ? item.message : '';
+      const failedCheck = item !== null && item.state === 'error';
+      const checkDetail = failedCheck && itemMessage !== '' ? itemMessage : '';
+      const noRelease = item === null || item.state === 'no-release' || latest === '—';
+      const statusKind = failedCheck ? 'error' : (hasUpdate ? 'update' : (noRelease ? 'none' : 'ok'));
+      const statusText = failedCheck
+        ? t('version.checkFailed')
+        : (hasUpdate ? t('version.hasUpdate') : (noRelease ? t('version.noRelease') : t('version.upToDate')));
+
+      return h('div', { className: 'ddt-version', 'data-ddt-version': 'ready' },
+        h('span', { className: 'ddt-versionTitle' }, t('version.title')),
+        h('span', { className: 'ddt-versionKv' },
+          t('version.local'), ' ', h('span', { className: 'ddt-versionValue' }, local)),
+        h('span', { className: 'ddt-versionKv' },
+          t('version.latest'), ' ', h('span', { className: 'ddt-versionValue' }, latest)),
+        h('span', { className: 'ddt-versionState', 'data-state': statusKind }, statusText),
+        checkDetail !== ''
+          ? h('span', { className: 'ddt-versionMsg', 'data-tone': 'error', role: 'alert' }, checkDetail)
+          : null,
+        resultText !== ''
+          ? h('span', { className: 'ddt-versionMsg', 'data-tone': resultTone, role: resultTone === 'error' ? 'alert' : 'status' }, resultText)
+          : null,
+        h('span', { className: 'ddt-versionSpacer' }),
+        hasUpdate
+          ? h('button', {
+            type: 'button',
+            className: 'ddt-versionBtn',
+            disabled: upgrading || refreshing,
+            'aria-busy': upgrading ? 'true' : undefined,
+            onClick: doUpgrade,
+          }, upgrading ? t('version.upgrading') : t('version.upgrade'))
+          : null);
     }
 
     /**
@@ -820,6 +1070,24 @@ window.__ModuleLoader__.load({
       '.ddb-historyItem:focus-visible{outline:1px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.ddb-historySql{flex:1 1 240px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}',
       '.ddb-historyMeta{color:var(--dsw-alias-label-secondary);font-size:11.5px;white-space:nowrap}',
+      // Version footer at the bottom of the panel.
+      '.ddt-version{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;width:100%;min-width:0;margin-top:24px;padding:12px 0 0;border-top:1px solid var(--dsw-alias-border-l1);font-size:12px;color:var(--dsw-alias-label-secondary)}',
+      '.ddt-versionTitle{font-weight:600;color:var(--dsw-alias-label-primary);white-space:nowrap}',
+      '.ddt-versionKv{display:inline-flex;align-items:baseline;gap:4px;color:var(--dsw-alias-label-secondary);font-size:12px;font-variant-numeric:tabular-nums}',
+      '.ddt-versionValue{color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}',
+      '.ddt-versionState{min-width:0;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}',
+      '.ddt-versionState[data-state="update"]{color:var(--dsw-alias-brand-primary)}',
+      '.ddt-versionState[data-state="error"]{color:var(--dsw-alias-state-error-primary)}',
+      '.ddt-versionMsg{min-width:0;overflow-wrap:anywhere}',
+      '.ddt-versionMsg[data-tone="ok"]{color:var(--dsw-alias-brand-primary)}',
+      '.ddt-versionMsg[data-tone="error"]{color:var(--dsw-alias-state-error-primary)}',
+      '.ddt-versionSpacer{flex:1 1 auto}',
+      '.ddt-versionBtn{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 10px;border:1px solid transparent;border-radius:13px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap}',
+      '.ddt-versionBtn:hover:not(:disabled){filter:brightness(1.08)}',
+      '.ddt-versionBtn:disabled{opacity:.55;cursor:default}',
+      '.ddt-versionBtn:focus-visible{outline:1px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '@media (max-width:560px){.ddt-version{align-items:flex-start;gap:4px 10px}.ddt-versionTitle{flex:1 1 100%}.ddt-versionSpacer{display:none}.ddt-versionBtn{height:24px;padding:0 8px}}',
+      '@media (max-height:520px){.ddt-version{margin-top:16px;padding-top:8px;gap:2px 8px;font-size:11px}.ddt-versionBtn{height:24px;padding:0 8px}}',
     ].join('\n');
 
     /**
@@ -2063,7 +2331,8 @@ window.__ModuleLoader__.load({
 // @AI-End fN6q8 20261023 DSH
         workbench,
         resultsSection,
-        h(HistoryList, { t, items: history, onRestore: restoreHistory }));
+        h(HistoryList, { t, items: history, onRestore: restoreHistory }),
+        h(VersionCard, { t }));
 
       return h('section', { className: 'ddb-page', 'aria-label': t('panel.title'), 'data-dsh-panel': PANEL_ID },
         h(PanelStyles),
